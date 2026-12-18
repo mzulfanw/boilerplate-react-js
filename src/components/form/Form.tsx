@@ -3,7 +3,6 @@ import type {
   FormHTMLAttributes,
   PropsWithChildren,
 } from "react";
-import { FormProvider, useForm } from "react-hook-form";
 import type {
   FieldValues,
   SubmitErrorHandler,
@@ -11,6 +10,7 @@ import type {
   UseFormProps,
   UseFormReturn,
 } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 
 export type FormContainerProps<T extends FieldValues = FieldValues> =
   PropsWithChildren<
@@ -54,7 +54,11 @@ export function FormContainer<TFieldValues extends FieldValues = FieldValues>({
             ? handleSubmit
             : onSuccess
               ? formContext.handleSubmit(onSuccess, onError)
-              : () => console.log("submit handler `onSuccess` is missing")
+              : () => {
+                  throw new Error(
+                    "FormContainer: provide `onSuccess` or `handleSubmit`.",
+                  );
+                }
         }
       >
         {children}
@@ -83,7 +87,11 @@ function FormProviderWithoutContext<
         onSubmit={handleSubmit(
           onSuccess
             ? onSuccess
-            : () => console.log("submit handler `onSuccess` is missing"),
+            : () => {
+                throw new Error(
+                  "FormContainer: provide `onSuccess` or `handleSubmit`.",
+                );
+              },
           onError,
         )}
         noValidate

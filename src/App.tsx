@@ -1,6 +1,5 @@
-import env from "./config/env";
+import { LandingPage } from "@/components/landing/LandingPage";
 
 export default function App() {
-  console.log(env.VITE_ENVIRONMENT);
-  return <div>here</div>;
+  return <LandingPage />;
 }

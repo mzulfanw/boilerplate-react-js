@@ -1,6 +1,7 @@
-import { Component } from "react";
 import type { ReactNode } from "react";
-import { Box, Typography, Button } from "@mui/material";
+import { Component } from "react";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { Button } from "@/components/ui/button";
 
 interface Props {
   children: ReactNode;
@@ -27,20 +28,18 @@ export class RootErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <Box textAlign="center" mt={10}>
-          <Typography variant="h4" color="error">
-            Something went wrong 💥
-          </Typography>
-          <Typography mt={2}>{this.state.error?.message}</Typography>
-
-          <Button
-            variant="contained"
-            sx={{ mt: 3 }}
-            onClick={() => window.location.reload()}
-          >
-            Reload
-          </Button>
-        </Box>
+        <ErrorState
+          title="Something went wrong"
+          description={this.state.error?.message}
+          action={
+            <Button
+              className="h-10 rounded-md bg-ink px-5 text-paper hover:bg-ink-soft"
+              onClick={() => window.location.reload()}
+            >
+              Reload
+            </Button>
+          }
+        />
       );
     }
 

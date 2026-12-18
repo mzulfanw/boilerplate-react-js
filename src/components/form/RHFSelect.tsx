@@ -1,33 +1,37 @@
-// FormSelect.tsx
+import { useId } from "react";
 import {
-  useController,
-  useFormContext,
-  type FieldValues,
   type Control,
+  type FieldValues,
   type Path,
   type PathValue,
+  useController,
+  useFormContext,
 } from "react-hook-form";
+import { Label } from "@/components/ui/label";
 import {
-  FormControl,
-  InputLabel,
-  MenuItem,
   Select,
-  type SelectProps,
-  FormHelperText,
-} from "@mui/material";
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 export interface FormSelectOption {
   label: string;
   value: string | number;
 }
 
-export interface FormSelectProps<T extends FieldValues>
-  extends Omit<SelectProps, "name" | "defaultValue" | "onChange" | "value"> {
+export interface FormSelectProps<T extends FieldValues> {
   name: Path<T>;
   control?: Control<T>;
   defaultValue?: PathValue<T, Path<T>>;
   label?: string;
   options: FormSelectOption[];
+  placeholder?: string;
+  disabled?: boolean;
+  id?: string;
+  className?: string;
 }
 
 export function RHFSelect<T extends FieldValues>({
@@ -36,8 +40,15 @@ export function RHFSelect<T extends FieldValues>({
   defaultValue,
   label,
   options,
-  ...rest
+  placeholder,
+  disabled,
+  id,
+  className,
 }: FormSelectProps<T>) {
+  const generatedId = useId();
+  const selectId = id ?? generatedId;
+  const errorId = `${selectId}-error`;
+
   const ctx = useFormContext<T>();
   const ctrl = control ?? ctx.control;
 
@@ -47,27 +58,43 @@ export function RHFSelect<T extends FieldValues>({
     defaultValue,
   });
 
-  const id = rest.id ?? name;
+  const { ref: fieldRef, value, onChange, onBlur } = field;
+  const error = fieldState.error?.message;
 
   return (
-    <FormControl fullWidth error={!!fieldState.error}>
-      {label && <InputLabel id={`${id}-label`}>{label}</InputLabel>}
+    <div className="grid gap-2">
+      {label && <Label htmlFor={selectId}>{label}</Label>}
       <Select
-        {...rest}
-        labelId={`${id}-label`}
-        id={id}
-        label={label}
-        value={field.value ?? ""}
-        onChange={field.onChange}
-        onBlur={field.onBlur}
+        value={value != null ? String(value) : undefined}
+        onValueChange={(next) => {
+          const opt = options.find((o) => String(o.value) === next);
+          onChange(opt ? opt.value : next);
+        }}
+        disabled={disabled}
       >
-        {options.map((opt) => (
-          <MenuItem key={opt.value} value={opt.value}>
-            {opt.label}
-          </MenuItem>
-        ))}
+        <SelectTrigger
+          id={selectId}
+          className={cn("w-full", className)}
+          aria-invalid={!!fieldState.error}
+          onBlur={onBlur}
+          ref={fieldRef}
+          aria-describedby={fieldState.error ? errorId : undefined}
+        >
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((opt) => (
+            <SelectItem key={opt.value} value={String(opt.value)}>
+              {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
       </Select>
-      <FormHelperText>{fieldState.error?.message}</FormHelperText>
-    </FormControl>
+      {error && (
+        <p id={errorId} className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

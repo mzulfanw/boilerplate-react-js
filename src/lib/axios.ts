@@ -1,8 +1,9 @@
-import axios, { AxiosError } from "axios";
 import type { AxiosInstance, AxiosRequestConfig } from "axios";
+import axios, { type AxiosError } from "axios";
+import { useAuthStore } from "@/features/auth/store";
+import env from "../config/env";
 import { logger } from "./logger";
 import { safeUrl } from "./utils";
-import env from "../config/env";
 
 interface BackendErrorResponse {
   message?: string;
@@ -21,7 +22,7 @@ class HttpClientFacade {
   constructor() {
     this.client = axios.create({
       baseURL: env.VITE_BACKEND_ENDPOINT,
-      timeout: 8000,
+      timeout: env.VITE_API_TIMEOUT,
       headers: {
         "Content-Type": "application/json",
       },
@@ -33,6 +34,10 @@ class HttpClientFacade {
   private attachInterceptors() {
     this.client.interceptors.request.use(
       (config) => {
+        const token = useAuthStore.getState().token;
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
         logger.info("API REQUEST", "Axios", {
           method: config.method,
           url: safeUrl(config),
@@ -44,9 +49,9 @@ class HttpClientFacade {
       (error: AxiosError) => {
         logger.error("API REQUEST FAILED BEFORE SENDING", "Axios", error);
         return Promise.reject(
-          this.normalizeError(error as AxiosError<BackendErrorResponse>)
+          this.normalizeError(error as AxiosError<BackendErrorResponse>),
         );
-      }
+      },
     );
 
     this.client.interceptors.response.use(
@@ -59,8 +64,14 @@ class HttpClientFacade {
         return response;
       },
       (error: AxiosError) => {
+        if (error.response?.status === 401) {
+          useAuthStore.getState().logout();
+          if (window.location.pathname !== "/login") {
+            window.location.assign("/login");
+          }
+        }
         const _error = this.normalizeError(
-          error as AxiosError<BackendErrorResponse>
+          error as AxiosError<BackendErrorResponse>,
         );
         logger.error("API RESPONSE ERROR", "Axios", {
           url: safeUrl(error.config),
@@ -69,9 +80,9 @@ class HttpClientFacade {
           data: _error.data,
         });
         return Promise.reject(
-          this.normalizeError(error as AxiosError<BackendErrorResponse>)
+          this.normalizeError(error as AxiosError<BackendErrorResponse>),
         );
-      }
+      },
     );
   }
 
@@ -92,7 +103,7 @@ class HttpClientFacade {
   async post<T>(
     url: string,
     body?: unknown,
-    config?: AxiosRequestConfig
+    config?: AxiosRequestConfig,
   ): Promise<T> {
     const res = await this.client.post<T>(url, body, config);
     return res.data;
@@ -101,7 +112,7 @@ class HttpClientFacade {
   async put<T>(
     url: string,
     body?: unknown,
-    config?: AxiosRequestConfig
+    config?: AxiosRequestConfig,
   ): Promise<T> {
     const res = await this.client.put<T>(url, body, config);
     return res.data;

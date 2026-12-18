@@ -32,7 +32,7 @@ class Logger {
         `[${base.timestamp}] [${base.level}]${base.context ? ` [${base.context}]` : ""}`,
         "\x1b[0m",
         base.message,
-        base.data ? "\n=> " + JSON.stringify(base.data, null, 2) : "",
+        base.data ? `\n=> ${JSON.stringify(base.data, null, 2)}` : "",
       );
     } else {
       console.log(JSON.stringify(base));
